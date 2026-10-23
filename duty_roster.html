@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SRI Showflat Duty Scheduler v9</title>
+<title>SRI Showflat Duty Scheduler v11</title>
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -109,6 +109,18 @@ input:focus,select:focus{outline:none;border-color:var(--spm)}
 .ro-box{width:380px}
 .ro-list{}
 @media print{.hdr,.tabs,.sh-hdr .btn,.btn,.sfs,.leg,.no-print,.sbar{display:none!important}.main{padding:0}.sc{min-height:80px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sched-mo{page-break-inside:avoid}}
+label.rd{display:flex;align-items:flex-start;gap:8px;font-size:13px;font-weight:500;color:var(--text);text-transform:none;letter-spacing:0;margin:6px 0;cursor:pointer}
+label.rd input{width:auto;padding:0;margin-top:2px}
+.ag-n{cursor:grab;border-radius:5px;padding:0 5px;margin:0 -5px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ag-n:hover{background:rgba(75,33,131,.12)}
+.ag-pick{background:#F5A800!important;color:#4B2183}
+.ag-over{background:#E4D8F5!important;outline:2px dashed #4B2183}
+.ag-drag{opacity:.35}
+.ag-ghost{position:fixed;z-index:10000;pointer-events:none;background:#4B2183;color:#fff;padding:5px 12px;border-radius:7px;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.lk{font-size:9px;font-weight:700;background:#E4D8F5;color:#4B2183;padding:1px 5px;border-radius:4px;margin-left:6px;letter-spacing:.04em}
+.pick-bar,.undo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9000;background:#4B2183;color:#fff;padding:9px 12px 9px 18px;border-radius:30px;align-items:center;gap:12px;font-size:13px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:92vw}
+.pick-bar{background:#F5A800;color:#4B2183}
+.sp-note .dbl{background:#FDE2E0;color:#B71C1C;border-radius:3px;padding:1px 3px;margin:1px 0}
 .warn-bar{background:#FFF1CC;border:1px solid #F0D58A;color:#7A4B00;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;margin-bottom:14px}
 .sp-note{font-size:10.5px;background:#FFF1CC;color:#7A4B00;border-radius:4px;padding:2px 6px;margin-top:5px;line-height:1.35;font-weight:600}
 @page{size:A4 landscape;margin:9mm}
@@ -217,11 +229,23 @@ input:focus,select:focus{outline:none;border-color:var(--spm)}
     <div class="card">
       <div class="ct">Rules</div>
       <ul style="font-size:13px;color:var(--muted);line-height:2.2;padding-left:18px">
-        <li>No agent gets 2 duties within 7 days of each other, unless unavoidable</li>
+        <li>Within a showflat, no agent gets 2 duties within 7 days of each other, unless unavoidable</li>
+        <li>An agent is never put in two showflats on the same day, unless there is no other agent free (then flagged in red)</li>
         <li>Weekday and weekend duties tracked in separate queues</li>
         <li>Public holidays treated as weekend duties</li>
-        <li>Priority queue self-corrects across all weeks for equal totals</li>
+        <li>Duties outside the chosen dates are never changed, but still count for fairness and spacing</li>
+        <li>Tick Protect on a showflat to keep it untouched, even by Generate All</li>
       </ul>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="ct">Dates to generate</div>
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+        <div><label>From</label><input type="date" id="gen-from" style="width:155px"></div>
+        <div><label>To</label><input type="date" id="gen-to" style="width:155px"></div>
+      </div>
+      <label class="rd"><input type="radio" name="gen-mode" value="fill" checked> <span>Fill empty days only - keep every duty already rostered</span></label>
+      <label class="rd"><input type="radio" name="gen-mode" value="redo"> <span>Regenerate these dates - days you swapped by hand are kept</span></label>
+      <label class="rd" style="margin-left:26px"><input type="checkbox" id="gen-over-locked"> <span>Also overwrite the days I swapped by hand</span></label>
     </div>
     <div class="card" style="margin-bottom:14px">
       <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Assignment order</div>
@@ -233,7 +257,7 @@ input:focus,select:focus{outline:none;border-color:var(--spm)}
     </div>
     <div id="gen-prev"></div>
     <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn btn-y" style="font-size:15px;padding:11px 26px" onclick="generateAll()">Generate All Schedules</button>
+      <button class="btn btn-y" style="font-size:15px;padding:11px 26px" onclick="generateAll()">Generate All Showflats Together</button>
       <button class="btn" onclick="switchTab('sched')">View Schedule</button>
     </div>
   </div>
@@ -255,7 +279,12 @@ input:focus,select:focus{outline:none;border-color:var(--spm)}
       <div class="li"><div class="ls" style="background:var(--ph-bg);border-color:var(--ph-b)"></div>Public holiday</div>
     </div>
     <div class="sfs" id="sched-tabs"></div>
-    <div class="info no-print" style="font-size:12px;padding:8px 14px;margin-bottom:12px">Tap any SRI duty day to swap agents between dates.</div>
+    <div class="no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+      <div><label>Show from</label><input type="date" id="sch-from" style="width:155px" onchange="onSchRangeChange()"></div>
+      <div><label>To</label><input type="date" id="sch-to" style="width:155px" onchange="onSchRangeChange()"></div>
+      <button class="btn btn-sm" style="margin-bottom:2px" onclick="schShowAll()">Show whole roster</button>
+    </div>
+    <div class="info no-print" style="font-size:12px;padding:8px 14px;margin-bottom:12px">To swap duties: tap one agent, then tap another agent on any date. On a computer you can also drag one agent onto another. Swapped days are marked EDITED and are kept when you regenerate. The PDF and CSV cover the dates shown.</div>
     <div id="sched-out"></div>
   </div>
 
@@ -299,6 +328,8 @@ input:focus,select:focus{outline:none;border-color:var(--spm)}
 
 <datalist id="agent-dl"></datalist>
 <div class="toast" id="toast"></div>
+<div id="pick-bar" class="pick-bar no-print" style="display:none"><span id="pick-msg"></span><button class="btn btn-sm" onclick="clearPick()">Cancel</button></div>
+<div id="undo-bar" class="undo-bar no-print" style="display:none"><span id="undo-msg"></span><button class="btn btn-sm" onclick="undoSwap()">Undo</button></div>
 
 <div class="overlay" id="ic-overlay" style="display:none">
   <div class="overlay-box">
@@ -625,6 +656,7 @@ function renderAgentStoreDisplay() {
 var TAB_NAMES = ["setup", "cal", "gen", "sched", "stats", "settings"];
 
 function switchTab(name) {
+  if (pick) { pick = null; showPickBar(); }
   var btns = document.querySelectorAll(".tb");
   TAB_NAMES.forEach(function(n, i) {
     if (btns[i]) btns[i].classList.toggle("active", n === name);
@@ -1242,6 +1274,8 @@ function getUnavailSet(sf) {
 
 function renderGen() {
   refreshGenMode();
+  if (!el("gen-from").value) el("gen-from").value = el("rng-s").value;
+  if (!el("gen-to").value) el("gen-to").value = el("rng-e").value;
   var container = el("gen-prev");
   container.innerHTML = "";
   if (!SFs.length) {
@@ -1257,20 +1291,28 @@ function renderGen() {
     if (!sriDays) issues.push("No SRI days");
     var status = issues.length
       ? ce("span", { style: { fontSize: "12px", color: "#B35A00" }, text: issues.join(", ") })
-      : ce("span", { style: { fontSize: "12px", color: "#166534", fontWeight: "600" }, text: "Ready" });
+      : (sf.protect
+        ? ce("span", { style: { fontSize: "12px", color: "#4B2183", fontWeight: "600" }, text: "Protected" })
+        : ce("span", { style: { fontSize: "12px", color: "#166534", fontWeight: "600" }, text: "Ready" }));
+    var protBox = ce("label", { class: "rd", style: { margin: "0 0 0 14px" } });
+    var cb = ce("input", { type: "checkbox" });
+    cb.checked = !!sf.protect;
+    cb.onchange = (function(s) { return function() { s.protect = this.checked; autoSave(); renderGen(); }; })(sf);
+    protBox.appendChild(cb);
+    protBox.appendChild(ce("span", { text: "Protect" }));
     var genBtn = ce("button", {
       class: "btn btn-sm btn-p",
       text: "Generate",
       style: { marginLeft: "12px" }
     });
     genBtn.onclick = (function(sfId) { return function() { generateOne(sfId); }; })(sf.id);
-    if (issues.length) { genBtn.disabled = true; genBtn.style.opacity = "0.4"; }
+    if (issues.length || sf.protect) { genBtn.disabled = true; genBtn.style.opacity = "0.4"; }
     var row = ce("div", { class: "card", style: { marginBottom: "9px", display: "flex", alignItems: "center", justifyContent: "space-between" } }, [
       ce("div", {}, [
         ce("strong", { text: sf.name }),
         ce("span", { style: { fontSize: "12px", color: "#7A6D8A", marginLeft: "10px" }, text: sf.agents.length + " agents, " + sriDays + " SRI days" })
       ]),
-      ce("div", { style: { display: "flex", alignItems: "center" } }, [status, genBtn])
+      ce("div", { style: { display: "flex", alignItems: "center" } }, [status, protBox, genBtn])
     ]);
     container.appendChild(row);
   });
@@ -1311,48 +1353,12 @@ function shuffled(arr) {
   return a;
 }
 
-function runGenerateForSf(sf) {
-  var sriDays = Object.keys(sf.dayData).filter(function(k) { return sf.dayData[k].agencies.indexOf("SRI") >= 0; }).sort();
-  var agents = sf.agents.map(function(a) { return { name: a, wd: 0, we: 0, last: null }; });
-  var alphaAsc = agents.slice().sort(function(a, b) { return a.name.localeCompare(b.name); });
-  var alphaDesc = alphaAsc.slice().reverse();
-  var unavailMap = getUnavailSet(sf);
-  var result = [];
-  sriDays.forEach(function(k) {
-    var we = isWeekend(k);
-    var cnt = we ? sf.weCount : sf.wdCount;
-    var n = dayNum(k);
-    var base = genMode === "random" ? shuffled(agents) : (we ? alphaDesc : alphaAsc);
-    var unavailToday = unavailMap[k] || [];
-    var avail = base.filter(function(a) { return unavailToday.indexOf(a.name) < 0; });
-    function gap(a) { return a.last === null ? 99999 : n - a.last; }
-    function typeCount(a) { return we ? a.we : a.wd; }
-    var rested = avail.filter(function(a) { return gap(a) >= MIN_GAP; });
-    var tooSoon = avail.filter(function(a) { return gap(a) < MIN_GAP; });
-    rested.sort(function(a, b) {
-      if (typeCount(a) !== typeCount(b)) return typeCount(a) - typeCount(b);
-      return (a.wd + a.we) - (b.wd + b.we);
-    });
-    tooSoon.sort(function(a, b) {
-      if (gap(a) !== gap(b)) return gap(b) - gap(a);
-      if (typeCount(a) !== typeCount(b)) return typeCount(a) - typeCount(b);
-      return (a.wd + a.we) - (b.wd + b.we);
-    });
-    var picked = rested.concat(tooSoon).slice(0, Math.min(cnt, avail.length));
-    picked.forEach(function(a) {
-      if (we) a.we++; else a.wd++;
-      a.last = n;
-    });
-    result.push({ date: k, we: we, ph: isPH(k), agents: picked.map(function(a) { return a.name; }) });
-  });
-  sched[sf.id] = result;
-}
-
 // Duties that fall closer than MIN_GAP days to the same agent's previous duty
 function savePdf() {
   var sf = SFs.find(function(s) { return s.id === activeSchedSf; });
   if (!sf || !sched[sf.id]) { toast("Generate the schedule first", "err"); return; }
-  var s = getRangeStart(), e = getRangeEnd();
+  var rg = getSchRange();
+  var s = new Date(rg.from + "T00:00:00"), e = new Date(rg.to + "T00:00:00");
   function fmt(d) { return d.getDate() + " " + MONTHS_S[d.getMonth()] + " " + d.getFullYear(); }
   var title = sf.name + " " + fmt(s) + (e ? " to " + fmt(e) : "");
   title = title.replace(/[\\\/:*?"<>|]/g, "-");
@@ -1375,46 +1381,205 @@ function shortDate(k) {
   return (+p[2]) + " " + MONTHS_S[+p[1] - 1];
 }
 
-function spacingNotes(sfId) {
-  var rows = (sched[sfId] || []).slice().sort(function(a, b) { return a.date < b.date ? -1 : 1; });
-  var last = {}, notes = {}, total = 0;
-  rows.forEach(function(r) {
-    var n = dayNum(r.date);
-    r.agents.forEach(function(name) {
-      if (last[name] && n - last[name].n < MIN_GAP) {
-        if (!notes[r.date]) notes[r.date] = [];
-        notes[r.date].push({ name: name, gap: n - last[name].n, prev: last[name].date });
-        total++;
+function monthsBetween(fromStr, toStr) {
+  var s = new Date(fromStr + "T00:00:00"), e = new Date(toStr + "T00:00:00");
+  var res = [], cur = new Date(s.getFullYear(), s.getMonth(), 1);
+  while (cur <= e) {
+    res.push({ y: cur.getFullYear(), m: cur.getMonth() });
+    cur.setMonth(cur.getMonth() + 1);
+  }
+  return res;
+}
+
+function readGenWindow() {
+  var f = el("gen-from").value, t = el("gen-to").value;
+  if (!f || !t) { toast("Pick the dates to generate", "err"); return null; }
+  if (f > t) { toast("The start date is after the end date", "err"); return null; }
+  var modeEl = document.querySelector('input[name="gen-mode"]:checked');
+  return { from: f, to: t, mode: modeEl ? modeEl.value : "fill", overLocked: el("gen-over-locked").checked };
+}
+
+// Generates the given showflats inside win.from..win.to. Everything outside the window,
+// every duty in showflats not being generated, and (in "fill" mode) every duty already
+// rostered inside the window is kept, and counts as history for spacing and fairness.
+// Notes for the showflat being viewed. Spacing is checked across ALL showflats.
+// Generates the given showflats inside win.from..win.to. Everything outside the window,
+// every duty in showflats not being generated, and (in "fill" mode) every duty already
+// rostered inside the window is kept. Spacing (7 days) is per showflat; across showflats
+// the only rule is no double booking on the same day. A double booking is used only as a
+// last resort, after every free agent, and is flagged on the schedule.
+function runGenerate(sfIds, win) {
+  var targets = {};
+  sfIds.forEach(function(id) { targets[id] = true; });
+  var bySf = {}, onDay = {}, counts = {}, allCount = {}, kept = {}, slots = [], newRows = {};
+  var alpha = {}, unavail = {};
+
+  function note(name, k, sfId) {
+    var key = sfId + "|" + name;
+    (bySf[key] = bySf[key] || []).push(dayNum(k));
+    allCount[name] = (allCount[name] || 0) + 1;
+    if (!onDay[k]) onDay[k] = {};
+    onDay[k][name] = true;
+    if (!counts[sfId]) counts[sfId] = {};
+    var c = counts[sfId][name] || (counts[sfId][name] = { wd: 0, we: 0 });
+    if (isWeekend(k)) c.we++; else c.wd++;
+  }
+
+  SFs.forEach(function(sf) {
+    kept[sf.id] = [];
+    alpha[sf.id] = sf.agents.slice().sort(function(a, b) { return a.localeCompare(b); });
+    unavail[sf.id] = getUnavailSet(sf);
+    (sched[sf.id] || []).forEach(function(r) {
+      var inside = targets[sf.id] && r.date >= win.from && r.date <= win.to;
+      if (inside) {
+        var dd = sf.dayData[r.date];
+        if (!dd || dd.agencies.indexOf("SRI") < 0) return;
+        if (!r.agents.length) return;
+        if (win.mode === "redo" && (!r.locked || win.overLocked)) return;
       }
-      last[name] = { n: n, date: r.date };
+      kept[sf.id].push(r);
+      r.agents.forEach(function(a) { note(a, r.date, sf.id); });
     });
   });
-  notes._total = total;
-  return notes;
+
+  SFs.forEach(function(sf, idx) {
+    if (!targets[sf.id]) return;
+    var have = {};
+    kept[sf.id].forEach(function(r) { have[r.date] = true; });
+    Object.keys(sf.dayData).forEach(function(k) {
+      if (k < win.from || k > win.to) return;
+      if (sf.dayData[k].agencies.indexOf("SRI") < 0) return;
+      if (have[k]) return;
+      slots.push({ sf: sf, k: k, idx: idx });
+    });
+  });
+  slots.sort(function(a, b) { if (a.k !== b.k) return a.k < b.k ? -1 : 1; return a.idx - b.idx; });
+
+  var made = 0, shortSlots = 0, doubles = 0;
+  slots.forEach(function(s) {
+    var sf = s.sf, k = s.k, we = isWeekend(k), need = we ? sf.weCount : sf.wdCount, n = dayNum(k);
+    var base = genMode === "random" ? shuffled(sf.agents) : (we ? alpha[sf.id].slice().reverse() : alpha[sf.id]);
+    var off = unavail[sf.id][k] || [];
+    var busy = onDay[k] || {};
+    var mine = counts[sf.id] || {};
+    function gapOf(a) {
+      var d = bySf[sf.id + "|" + a];
+      if (!d || !d.length) return 99999;
+      var m = 99999;
+      for (var i = 0; i < d.length; i++) m = Math.min(m, Math.abs(n - d[i]));
+      return m;
+    }
+    function typeCount(a) { var c = mine[a]; return c ? (we ? c.we : c.wd) : 0; }
+    function sfTotal(a) { var c = mine[a]; return c ? c.wd + c.we : 0; }
+    function allTotal(a) { return allCount[a] || 0; }
+    var rested = [], soon = [], dbl = [];
+    base.forEach(function(a) {
+      if (off.indexOf(a) >= 0) return;
+      var rec = { a: a, g: gapOf(a) };
+      if (busy[a]) dbl.push(rec);
+      else if (rec.g >= MIN_GAP) rested.push(rec);
+      else soon.push(rec);
+    });
+    rested.sort(function(x, y) {
+      return (typeCount(x.a) - typeCount(y.a)) || (sfTotal(x.a) - sfTotal(y.a)) || (allTotal(x.a) - allTotal(y.a));
+    });
+    soon.sort(function(x, y) {
+      return (y.g - x.g) || (typeCount(x.a) - typeCount(y.a)) || (sfTotal(x.a) - sfTotal(y.a));
+    });
+    dbl.sort(function(x, y) {
+      return ((y.g >= MIN_GAP ? 1 : 0) - (x.g >= MIN_GAP ? 1 : 0)) || (typeCount(x.a) - typeCount(y.a)) || (allTotal(x.a) - allTotal(y.a));
+    });
+    var picked = rested.concat(soon).slice(0, need);
+    if (picked.length < need) {
+      var extra = dbl.slice(0, need - picked.length);
+      doubles += extra.length;
+      picked = picked.concat(extra);
+    }
+    var names = picked.map(function(o) { return o.a; });
+    names.forEach(function(a) { note(a, k, sf.id); });
+    var row = { date: k, we: we, ph: isPH(k), agents: names };
+    if (names.length < need) { row.short = need - names.length; shortSlots++; }
+    (newRows[sf.id] = newRows[sf.id] || []).push(row);
+    made++;
+  });
+
+  sfIds.forEach(function(id) {
+    sched[id] = kept[id].concat(newRows[id] || []).sort(function(a, b) { return a.date < b.date ? -1 : 1; });
+  });
+  return { made: made, short: shortSlots, doubles: doubles };
+}
+
+function afterGenerate(res, win, label) {
+  schAuto = false;
+  el("sch-from").value = win.from;
+  el("sch-to").value = win.to;
+  autoSave();
+  renderGen();
+  var msg = label + ": " + res.made + " duty day" + (res.made !== 1 ? "s" : "") + " filled";
+  if (res.doubles) msg += ", " + res.doubles + " double-booked";
+  if (res.short) msg += ", " + res.short + " short of agents";
+  toast(msg, (res.short || res.doubles) ? "err" : "ok");
 }
 
 function generateOne(sfId) {
   var sf = SFs.find(function(s) { return s.id === sfId; });
   if (!sf) return;
+  if (sf.protect) { toast(sf.name + " is protected. Untick Protect to regenerate it.", "err"); return; }
   var sd = Object.keys(sf.dayData).filter(function(k) { return sf.dayData[k].agencies.indexOf("SRI") >= 0; }).length;
   if (!sf.agents.length) { toast(sf.name + ": No agents", "err"); return; }
   if (!sd) { toast(sf.name + ": No SRI days", "err"); return; }
-  runGenerateForSf(sf);
-  autoSave(); renderGen();
-  toast("Generated: " + sf.name, "ok");
+  var win = readGenWindow(); if (!win) return;
+  afterGenerate(runGenerate([sfId], win), win, sf.name);
 }
 
 function generateAll() {
-  var errors = SFs.filter(function(sf) {
+  var open = SFs.filter(function(sf) { return !sf.protect; });
+  if (!open.length) { toast("Every showflat is protected", "err"); return; }
+  var errors = open.filter(function(sf) {
     var sd = Object.keys(sf.dayData).filter(function(k) { return sf.dayData[k].agencies.indexOf("SRI") >= 0; }).length;
     return !sf.agents.length || !sd;
   });
   if (errors.length) { toast("Fix: " + errors.map(function(s) { return s.name; }).join(", "), "err"); return; }
+  var win = readGenWindow(); if (!win) return;
+  afterGenerate(runGenerate(open.map(function(s) { return s.id; }), win), win, "All showflats");
+}
 
-  SFs.forEach(function(sf) { runGenerateForSf(sf); });;
-  autoSave();
-  toast("Schedules generated! View in Schedule tab.", "ok");
-  renderGen();
+// Notes for the showflat being viewed:
+//  - an agent with two duties closer than 7 days within THIS showflat
+//  - an agent double-booked with another showflat on the same day
+//  - days short of agents
+function spacingNotes(sfId) {
+  var notes = {}, total = 0;
+  function add(date, text) { (notes[date] = notes[date] || []).push(text); total++; }
+  function days(g) { return g + (g === 1 ? " day" : " days"); }
+  var rows = sched[sfId] || [];
+  var mine = {}, byDate = {};
+  rows.forEach(function(r) {
+    byDate[r.date] = r;
+    r.agents.forEach(function(a) { (mine[a] = mine[a] || []).push({ date: r.date, n: dayNum(r.date) }); });
+  });
+  Object.keys(mine).forEach(function(name) {
+    var list = mine[name].sort(function(a, b) { return a.n - b.n; });
+    for (var i = 1; i < list.length; i++) {
+      var gap = list[i].n - list[i - 1].n;
+      if (gap < MIN_GAP) add(list[i].date, name + ": " + days(gap) + " after " + shortDate(list[i - 1].date));
+    }
+  });
+  SFs.forEach(function(other) {
+    if (other.id === sfId) return;
+    (sched[other.id] || []).forEach(function(r) {
+      var here = byDate[r.date];
+      if (!here) return;
+      r.agents.forEach(function(a) {
+        if (here.agents.indexOf(a) >= 0) add(r.date, "DOUBLE-BOOKED: " + a + " is also on duty at " + other.name + " this day");
+      });
+    });
+  });
+  rows.forEach(function(r) {
+    if (r.short) add(r.date, "Short by " + r.short + " agent" + (r.short !== 1 ? "s" : "") + " (not enough available)");
+  });
+  notes._total = total;
+  return notes;
 }
 
 // -- SCHEDULE ------------------------------------------------------------------
@@ -1498,30 +1663,234 @@ function closeSwap() {
   document.getElementById("swap-overlay").style.display = "none";
 }
 
+var schAuto = true;
+var pick = null, undoInfo = null, undoTimer = null, suppressClick = false;
+
+function schExtent(sf) {
+  var rows = sched[sf.id] || [];
+  if (!rows.length) return null;
+  var ds = rows.map(function(r) { return r.date; }).sort();
+  return { from: ds[0], to: ds[ds.length - 1] };
+}
+
+function getSchRange() {
+  var sf = SFs.find(function(s) { return s.id === activeSchedSf; });
+  var f = el("sch-from"), t = el("sch-to");
+  if (schAuto || !f.value || !t.value) {
+    var ext = sf ? schExtent(sf) : null;
+    var d = ext || { from: el("rng-s").value, to: el("rng-e").value };
+    f.value = d.from || "";
+    t.value = d.to || "";
+  }
+  return { from: f.value, to: t.value };
+}
+
+function onSchRangeChange() { schAuto = false; renderSchedOut(); }
+function schShowAll() { schAuto = true; renderSchedOut(); }
+
 function renderSched() {
   if (!SFs.length) { empty("sched-tabs"); empty("sched-out"); return; }
   if (!activeSchedSf || !SFs.find(function(s) { return s.id === activeSchedSf; })) activeSchedSf = SFs[0].id;
-  renderSfTabs("sched-tabs", activeSchedSf, function(id) { activeSchedSf = id; renderSchedOut(); });
+  renderSfTabs("sched-tabs", activeSchedSf, function(id) {
+    activeSchedSf = id; pick = null; showPickBar(); renderSched();
+  });
   renderSchedOut();
 }
+
+function showPickBar() {
+  var b = el("pick-bar");
+  if (!pick) { b.style.display = "none"; return; }
+  el("pick-msg").textContent = "Swap " + pick.name + " (" + shortDate(pick.date) + ") with... tap another agent on any date";
+  b.style.display = "flex";
+}
+
+function clearPick() { pick = null; showPickBar(); renderSchedOut(); }
+
+function showUndoBar(msg) {
+  el("undo-msg").textContent = msg;
+  el("undo-bar").style.display = "flex";
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndoBar, 12000);
+}
+
+function hideUndoBar() {
+  el("undo-bar").style.display = "none";
+  undoInfo = null;
+}
+
+function onAgentTap(sfId, date, name) {
+  if (!pick) { pick = { sfId: sfId, date: date, name: name }; showPickBar(); renderSchedOut(); return; }
+  if (pick.sfId === sfId && pick.date === date) {
+    if (pick.name === name) { clearPick(); return; }
+    pick = { sfId: sfId, date: date, name: name }; showPickBar(); renderSchedOut(); return;
+  }
+  swapAgents(pick, { sfId: sfId, date: date, name: name });
+}
+
+function swapAgents(a, b) {
+  if (a.sfId !== b.sfId) { toast("Swaps work within one showflat", "err"); return false; }
+  if (a.date === b.date) return false;
+  var rows = sched[a.sfId] || [];
+  var rowA = rows.find(function(r) { return r.date === a.date; });
+  var rowB = rows.find(function(r) { return r.date === b.date; });
+  if (!rowA || !rowB) return false;
+  var iA = rowA.agents.indexOf(a.name), iB = rowB.agents.indexOf(b.name);
+  if (iA < 0 || iB < 0) return false;
+  if (rowA.agents.indexOf(b.name) >= 0) { toast(b.name + " is already on duty on " + shortDate(a.date), "err"); return false; }
+  if (rowB.agents.indexOf(a.name) >= 0) { toast(a.name + " is already on duty on " + shortDate(b.date), "err"); return false; }
+  undoInfo = { sfId: a.sfId, dateA: a.date, dateB: b.date, nameA: a.name, nameB: b.name, lockedA: !!rowA.locked, lockedB: !!rowB.locked };
+  rowA.agents[iA] = b.name;
+  rowB.agents[iB] = a.name;
+  rowA.locked = true;
+  rowB.locked = true;
+  pick = null;
+  showPickBar();
+  autoSave();
+  renderSchedOut();
+  showUndoBar(a.name + " and " + b.name + " swapped");
+  return true;
+}
+
+function undoSwap() {
+  var u = undoInfo;
+  if (!u) return;
+  var rows = sched[u.sfId] || [];
+  var rowA = rows.find(function(r) { return r.date === u.dateA; });
+  var rowB = rows.find(function(r) { return r.date === u.dateB; });
+  if (rowA && rowB) {
+    var iA = rowA.agents.indexOf(u.nameB), iB = rowB.agents.indexOf(u.nameA);
+    if (iA >= 0 && iB >= 0) {
+      rowA.agents[iA] = u.nameA;
+      rowB.agents[iB] = u.nameB;
+      if (u.lockedA) rowA.locked = true; else delete rowA.locked;
+      if (u.lockedB) rowB.locked = true; else delete rowB.locked;
+      autoSave();
+      renderSchedOut();
+      toast("Swap undone", "ok");
+    }
+  }
+  clearTimeout(undoTimer);
+  hideUndoBar();
+}
+
+function startAgentDrag(e, node, sfId, date, name) {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  var touch = e.pointerType === "touch";
+  var sx = e.clientX, sy = e.clientY, lx = sx, ly = sy;
+  var dragging = false, ghost = null, over = null, timer = null, raf = null;
+
+  function targetAt(x, y) {
+    var t = document.elementFromPoint(x, y);
+    return t && t.closest ? t.closest(".ag-n") : null;
+  }
+  function place() { if (ghost) { ghost.style.left = (lx + 12) + "px"; ghost.style.top = (ly + 12) + "px"; } }
+  function scrollLoop() {
+    if (!dragging) return;
+    if (ly < 70) window.scrollBy(0, -14); else if (ly > window.innerHeight - 70) window.scrollBy(0, 14);
+    raf = requestAnimationFrame(scrollLoop);
+  }
+  function begin() {
+    dragging = true;
+    ghost = ce("div", { class: "ag-ghost", text: name });
+    document.body.appendChild(ghost);
+    node.classList.add("ag-drag");
+    place();
+    scrollLoop();
+  }
+  function onMove(ev) {
+    lx = ev.clientX; ly = ev.clientY;
+    if (!dragging) {
+      var dist = Math.abs(lx - sx) + Math.abs(ly - sy);
+      if (touch) { if (dist > 10) finish(false); return; }
+      if (dist > 6) begin(); else return;
+    }
+    place();
+    var t = targetAt(lx, ly);
+    if (over && over !== t) over.classList.remove("ag-over");
+    over = (t && t !== node) ? t : null;
+    if (over) over.classList.add("ag-over");
+  }
+  function blocker(ev) { if (dragging) ev.preventDefault(); }
+  function finish(drop) {
+    clearTimeout(timer);
+    document.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerup", onUp);
+    document.removeEventListener("pointercancel", onCancel);
+    document.removeEventListener("touchmove", blocker);
+    if (raf) cancelAnimationFrame(raf);
+    var was = dragging;
+    dragging = false;
+    if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    node.classList.remove("ag-drag");
+    var target = over;
+    if (over) over.classList.remove("ag-over");
+    over = null;
+    if (was) {
+      suppressClick = true;
+      setTimeout(function() { suppressClick = false; }, 80);
+      if (drop && target) {
+        swapAgents({ sfId: sfId, date: date, name: name },
+          { sfId: target.getAttribute("data-sf"), date: target.getAttribute("data-date"), name: target.getAttribute("data-name") });
+      }
+    }
+  }
+  function onUp() { finish(true); }
+  function onCancel() { finish(false); }
+  document.addEventListener("pointermove", onMove);
+  document.addEventListener("pointerup", onUp);
+  document.addEventListener("pointercancel", onCancel);
+  if (touch) {
+    document.addEventListener("touchmove", blocker, { passive: false });
+    timer = setTimeout(begin, 350);
+  }
+}
+
+function makeAgentEl(sfId, date, name) {
+  var d = ce("div", { class: "ag-n", text: name });
+  d.setAttribute("data-sf", sfId);
+  d.setAttribute("data-date", date);
+  d.setAttribute("data-name", name);
+  if (pick && pick.sfId === sfId && pick.date === date && pick.name === name) d.classList.add("ag-pick");
+  d.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (suppressClick) return;
+    onAgentTap(sfId, date, name);
+  });
+  d.addEventListener("pointerdown", function(e) { startAgentDrag(e, d, sfId, date, name); });
+  d.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+  return d;
+}
+
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape" && pick) clearPick();
+});
 
 function renderSchedOut() {
   var container = el("sched-out");
   container.innerHTML = "";
   var sf = SFs.find(function(s) { return s.id === activeSchedSf; });
   if (!sf) return;
-  if (!sched[sf.id]) {
+  if (!sched[sf.id] || !sched[sf.id].length) {
     container.appendChild(ce("div", { style: { textAlign: "center", padding: "36px", color: "#7A6D8A" }, text: "Generate schedule first." }));
+    return;
+  }
+  var rng = getSchRange();
+  if (!rng.from || !rng.to || rng.from > rng.to) {
+    container.appendChild(ce("div", { class: "info", text: "Pick a valid Show from / to range above." }));
     return;
   }
   var smap = {};
   sched[sf.id].forEach(function(r) { smap[r.date] = r; });
   var spNotes = spacingNotes(sf.id);
-  if (spNotes._total > 0) {
+  var visible = 0;
+  Object.keys(spNotes).forEach(function(d) {
+    if (d !== "_total" && d >= rng.from && d <= rng.to) visible += spNotes[d].length;
+  });
+  if (visible > 0) {
     container.appendChild(ce("div", { class: "warn-bar no-print",
-      text: spNotes._total + " duty slot" + (spNotes._total !== 1 ? "s" : "") + " fall within 7 days of the same agent's previous duty (amber notes below). These notes do not print." }));
+      text: visible + " note" + (visible !== 1 ? "s" : "") + " below: agents closer than 7 days apart in this showflat, agents double-booked with another showflat (red), or days short of agents. These notes do not print." }));
   }
-  var months = getMonths();
+  var months = monthsBetween(rng.from, rng.to);
   months.forEach(function(mo) {
     var y = mo.y, m = mo.m;
     var firstDay = (new Date(y, m, 1).getDay() + 6) % 7;
@@ -1537,27 +1906,29 @@ function renderSchedOut() {
       var ph = SG_PH[k];
       var dateLabel = DAYS[dayOfWeek(k)] + " " + d2 + " " + MONTHS_S[m];
       var cell;
-      if (sr) {
-        cell = ce("div", { class: "sc sri-d" + (ph ? " ph-s" : ""), style: { cursor: "pointer" } });
-        (function(sid, dt) {
-          cell.onclick = function() { openSwap(sid, dt); };
-        })(sf.id, k);
+      if (k < rng.from || k > rng.to) {
+        cell = ce("div", { class: "sc no-d" });
         cell.appendChild(ce("div", { class: "sd", text: dateLabel }));
+        grid.appendChild(cell);
+        continue;
+      }
+      if (sr) {
+        cell = ce("div", { class: "sc sri-d" + (ph ? " ph-s" : "") });
+        var sdEl = ce("div", { class: "sd", text: dateLabel });
+        if (sr.locked) sdEl.appendChild(ce("span", { class: "lk no-print", text: "EDITED" }));
+        cell.appendChild(sdEl);
         if (ph) cell.appendChild(ce("div", { class: "s-ph", text: ph.split(" ").slice(0, 3).join(" ") }));
-        var allAgsHeader = ags.slice();
         var pillRow = ce("div", { class: "sa-pills" });
-        allAgsHeader.forEach(function(a) {
+        ags.forEach(function(a) {
           pillRow.appendChild(ce("span", { class: "ach ach-" + a.replace(/ /g, ""), text: AG_SHORT[a] || a }));
         });
         cell.appendChild(pillRow);
         var agentsDiv = ce("div", { class: "sagents" });
-        sr.agents.forEach(function(a) { agentsDiv.appendChild(ce("div", { text: a })); });
+        sr.agents.forEach(function(a) { agentsDiv.appendChild(makeAgentEl(sf.id, k, a)); });
         cell.appendChild(agentsDiv);
         if (spNotes[k]) {
           var noteBox = ce("div", { class: "sp-note no-print" });
-          spNotes[k].forEach(function(nt) {
-            noteBox.appendChild(ce("div", { text: nt.name + ": " + nt.gap + (nt.gap === 1 ? " day" : " days") + " after " + shortDate(nt.prev) }));
-          });
+          spNotes[k].forEach(function(t) { noteBox.appendChild(ce("div", { class: t.indexOf("DOUBLE-BOOKED") === 0 ? "dbl" : "", text: t })); });
           cell.appendChild(noteBox);
         }
       } else if (ags.length) {
@@ -1647,7 +2018,8 @@ function renderStatsOut() {
 function exportCSV() {
   var sf = SFs.find(function(s) { return s.id === activeSchedSf; });
   if (!sf || !sched[sf.id]) { toast("Generate schedule first", "err"); return; }
-  var rows = sched[sf.id];
+  var rg = getSchRange();
+  var rows = sched[sf.id].filter(function(r) { return r.date >= rg.from && r.date <= rg.to; });
   var mx = Math.max.apply(null, rows.map(function(r) { return r.agents.length; }).concat([1]));
   var hdrs = ["Date", "Day", "Month", "Type", "Public Holiday"];
   for (var i = 0; i < mx; i++) hdrs.push("Agent " + (i + 1));
