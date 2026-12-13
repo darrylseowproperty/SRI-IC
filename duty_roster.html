@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SRI Showflat Duty Scheduler v11</title>
+<title>SRI Showflat Duty Scheduler v12</title>
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -68,6 +68,7 @@ input:focus,select:focus{outline:none;border-color:var(--spm)}
 .ag-chips{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
 .ach{font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600;white-space:nowrap}
 .ach-SRI{background:var(--sy);color:var(--sp)}.ach-PropNex{background:var(--pn-bg);color:var(--pn-t)}.ach-ERA{background:var(--era-bg);color:var(--era-t)}.ach-Huttons{background:var(--htns-bg);color:var(--htns-t)}.ach-OrangeTee{background:var(--ott-bg);color:var(--ott-t)}
+.c-rem{font-size:9px;font-weight:600;line-height:1.15;background:rgba(168,85,247,.16);color:#6B21A8;border-radius:3px;padding:1px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.cc.has-sri .c-rem{background:#E4D8F5;color:#4B2183}
 .reorder-lnk{font-size:9px;color:var(--muted);margin-top:2px;cursor:pointer}.reorder-lnk:hover{color:var(--sp)}
 .sbar{position:fixed;bottom:0;left:0;right:0;background:var(--sp);border-top:3px solid var(--sy);padding:12px 32px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:100;transform:translateY(100%);transition:transform .2s ease}
 .sbar.show{transform:translateY(0)}
@@ -77,6 +78,7 @@ input:focus,select:focus{outline:none;border-color:var(--spm)}
 .ap:hover{opacity:.85}
 .sbar-btn{padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer;font-family:Inter,sans-serif;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff}
 .sbar-btn:hover{background:rgba(255,255,255,.2)}
+.sbar-btn-go{background:var(--sy);border-color:var(--sy);color:#2b1850;font-weight:700}
 .sbar-btn-red{background:rgba(200,0,0,.25);border-color:rgba(220,53,69,.4);color:#ffaaaa}
 .remove-panel{display:none;width:100%;margin-top:8px;background:rgba(255,255,255,.08);border-radius:8px;padding:10px 12px}
 .sched-mo{margin-bottom:28px}
@@ -91,7 +93,7 @@ input:focus,select:focus{outline:none;border-color:var(--spm)}
 .sa-pills .ach{font-size:10.5px;padding:2px 5px;border-radius:4px;font-weight:700;border:1px solid rgba(0,0,0,.1)}
 .sc .sagents{font-size:14px;color:#fff;line-height:1.7;margin-top:3px;font-weight:600}
 .sc .sco{font-size:10px;margin-top:3px;padding-top:3px;border-top:1px solid rgba(255,255,255,.2)}.sc .sco-item{color:rgba(255,255,255,.7)}
-.s-ph{font-size:9px;background:rgba(168,85,247,.15);color:var(--ph-t);padding:1px 5px;border-radius:4px;margin-bottom:3px;font-weight:600;display:inline-block}.sri-d .s-ph{background:#E4D8F5;color:#4B2183}
+.s-ph{white-space:normal;max-width:100%;font-size:9px;background:rgba(168,85,247,.15);color:var(--ph-t);padding:1px 5px;border-radius:4px;margin-bottom:3px;font-weight:600;display:inline-block}.sri-d .s-ph{background:#E4D8F5;color:#4B2183}
 .sc-ag{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;text-align:center}
 .sca{font-size:14px;padding:3px 8px;border-radius:4px;font-weight:700}
 .sca-PropNex{background:var(--pn-bg);color:var(--pn-t)}.sca-ERA{background:var(--era-bg);color:var(--era-t)}.sca-Huttons{background:var(--htns-bg);color:var(--htns-t)}.sca-OrangeTee{background:var(--ott-bg);color:var(--ott-t)}
@@ -145,7 +147,7 @@ label.rd input{width:auto;padding:0;margin-top:2px}
   .sca{font-size:10px;padding:1px 6px}
   .s-ph{font-size:8px}
 }
-@media(max-width:700px){.main{padding:14px;padding-bottom:120px}.hdr{padding:0 14px}.g2,.g3{grid-template-columns:1fr}.sc{min-height:70px;padding:4px 5px}.tabs{padding:0 14px}.sbar{padding:10px 14px}}
+@media(max-width:700px){.main{padding:14px;padding-bottom:240px}.hdr{padding:0 14px}.g2,.g3{grid-template-columns:1fr}.sc{min-height:70px;padding:4px 5px}.tabs{padding:0 14px}.sbar{padding:10px 14px}}
 </style>
 </head>
 <body>
@@ -173,6 +175,11 @@ label.rd input{width:auto;padding:0;margin-top:2px}
 <div class="sbar no-print" id="sticky-bar">
   <div class="sbar-count"><strong id="sel-count">0</strong> days selected:</div>
   <div id="sbar-pills" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  <button class="sbar-btn" id="sb-copy" onclick="startCopy()">Copy</button>
+  <button class="sbar-btn sbar-btn-go" id="sb-paste" onclick="pasteCopy()" style="display:none">Paste</button>
+  <button class="sbar-btn" id="sb-cancelcopy" onclick="cancelCopy()" style="display:none">Clear copy</button>
+  <button class="sbar-btn" id="sb-reorder" onclick="reorderSelected()" style="display:none">Reorder</button>
+  <button class="sbar-btn" id="sb-header" onclick="openRemark()">Add header</button>
   <button class="sbar-btn" onclick="showRemovePanel()">Remove agency</button>
   <button class="sbar-btn sbar-btn-red" onclick="removeAllSelected()">Remove all</button>
   <button class="sbar-btn" style="margin-left:auto" onclick="clearSelection()">Deselect all</button>
@@ -202,22 +209,9 @@ label.rd input{width:auto;padding:0;margin-top:2px}
         <div><label>End Date</label><input type="date" id="rng-e" style="width:155px" onchange="onRangeChange()"></div>
       </div>
     </div>
-    <div class="info">Click dates to select them, then tap an agency in the bottom bar to assign. Click again to deselect. Public holidays (*) auto-use weekend counts.</div>
+    <div class="info">Click dates to select them, then use the bottom bar: assign an agency, Copy / Paste, add a header (e.g. a public holiday), or reorder. Ctrl+C / Ctrl+V also work. Public holidays (*) auto-use weekend counts.</div>
     <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center" class="no-print">
-      <span style="font-size:12px;color:var(--muted)">Quick select:</span>
-      <button class="btn btn-sm" onclick="selectAllWeekdays()">All weekdays</button>
-      <button class="btn btn-sm" onclick="selectAllWeekends()">All weekends / PH</button>
-      <button class="btn btn-sm btn-d" onclick="clearAllAssignments()">Clear all</button>
-    </div>
-    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center" class="no-print">
-      <span style="font-size:12px;color:var(--muted)">Copy / Paste:</span>
-      <button class="btn btn-sm" onclick="startCopy()">Copy selected</button>
-      <button class="btn btn-sm btn-p" onclick="pasteCopy()" id="btn-paste" style="opacity:0.35;pointer-events:none">Paste</button>
-      <button class="btn btn-sm btn-d" onclick="cancelCopy()" id="btn-cancel-copy" style="opacity:0.35;pointer-events:none">Cancel</button>
-    </div>
-    <div id="copy-bar" style="display:none;background:var(--spl);border:1px solid #C9B8E8;border-radius:8px;padding:9px 14px;margin-bottom:12px;font-size:13px;color:var(--sp);align-items:center;gap:12px;flex-wrap:wrap">
-      <span id="copy-label"></span>
-      <span style="font-size:12px;color:var(--muted)">Select target dates then click Paste</span>
+            <button class="btn btn-sm btn-d" onclick="clearAllAssignments()">Clear all</button>
     </div>
     <div class="sfs" id="cal-tabs"></div>
     <div id="cal-body"></div>
@@ -354,10 +348,24 @@ label.rd input{width:auto;padding:0;margin-top:2px}
   </div>
 </div>
 
+<div class="overlay" id="rm-overlay" style="display:none">
+  <div class="overlay-box">
+    <h3>Add header</h3>
+    <p id="rm-title" style="font-size:13px;color:#7A6D8A;margin-bottom:10px"></p>
+    <input type="text" id="rm-text" maxlength="60" placeholder="e.g. Deepavali, Showflat closed, Launch event" style="width:100%;margin-bottom:10px">
+    <label id="rm-all-row" class="rd" style="margin:0 0 14px 0"><input type="checkbox" id="rm-all"><span>Apply to all showflats</span></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-sm btn-d" onclick="saveRemark(true)">Remove header</button>
+      <button class="btn btn-sm" onclick="closeRemark()">Cancel</button>
+      <button class="btn btn-p btn-sm" onclick="saveRemark(false)">Save</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="ro-overlay" style="display:none">
   <div class="overlay-box ro-box">
     <h3 id="ro-title"></h3>
-    <p style="font-size:12px;color:#7A6D8A;margin-bottom:14px">Use arrows to reorder. Click X to remove an agency from this day.</p>
+    <p style="font-size:12px;color:#7A6D8A;margin-bottom:14px">Use arrows to reorder. Click X to remove an agency from this day. Press Esc or click outside to close.</p>
     <div id="ro-list" style="margin-bottom:16px"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="btn btn-sm" onclick="closeReorder()">Cancel</button>
@@ -885,6 +893,13 @@ function updateStickyBar() {
   if (!sel.length) { bar.classList.remove("show"); return; }
   bar.classList.add("show");
   el("sel-count").textContent = sel.length;
+  var hasBuf = !!(copyBuffer && copyBuffer.length);
+  el("sb-paste").style.display = hasBuf ? "" : "none";
+  el("sb-paste").textContent = "Paste (" + copyBuffer_n() + ")";
+  el("sb-cancelcopy").style.display = hasBuf ? "" : "none";
+  var csf = getCurSf();
+  var one = sel.length === 1 && csf && csf.dayData[sel[0]] && csf.dayData[sel[0]].agencies.length > 1;
+  el("sb-reorder").style.display = one ? "" : "none";
   var pills = el("sbar-pills");
   pills.innerHTML = "";
   AGENCIES.forEach(function(ag) {
@@ -953,6 +968,39 @@ function clearAllAssignments() {
   });
 }
 
+// -- REMARKS / HEADERS ---------------------------------------------------------
+function remarkOf(sf, k) { return (sf && sf.remarks && sf.remarks[k]) || ""; }
+
+function openRemark() {
+  var sf = getCurSf(); if (!sf) return;
+  var sel = getSelected(); if (!sel.length) return;
+  var vals = sel.map(function(k) { return remarkOf(sf, k); });
+  var same = vals.every(function(v) { return v === vals[0]; });
+  el("rm-title").textContent = sel.length === 1 ? formatDate(sel[0]) : sel.length + " days selected";
+  el("rm-text").value = same ? vals[0] : "";
+  el("rm-all").checked = false;
+  el("rm-all-row").style.display = SFs.length > 1 ? "" : "none";
+  el("rm-overlay").style.display = "flex";
+  setTimeout(function() { el("rm-text").focus(); }, 30);
+}
+
+function closeRemark() { el("rm-overlay").style.display = "none"; }
+
+function saveRemark(clear) {
+  var sel = getSelected();
+  var txt = clear ? "" : el("rm-text").value.trim();
+  var all = el("rm-all").checked;
+  var targets = all ? SFs : [getCurSf()];
+  targets.forEach(function(sf) {
+    if (!sf) return;
+    if (!sf.remarks) sf.remarks = {};
+    sel.forEach(function(k) { if (txt) sf.remarks[k] = txt; else delete sf.remarks[k]; });
+  });
+  closeRemark();
+  clearSelection(); renderCalBody(); autoSave();
+  toast(txt ? "Header added to " + sel.length + " day" + (sel.length !== 1 ? "s" : "") : "Header removed", "ok");
+}
+
 // -- CALENDAR ------------------------------------------------------------------
 function startCopy() {
   var sf = getCurSf(); if (!sf) return;
@@ -969,20 +1017,19 @@ function startCopy() {
   var label = copied.length === 1
     ? "Copied 1 day: " + (copied[0].agencies.join(" / ") || "empty")
     : "Copied " + copied.length + " days";
-  toast(label + " -- select target dates and tap Paste", "ok");
+  toast(label + " -- now select target dates and tap Paste", "ok");
   updateCopyPasteBar();
 }
 
-function updateCopyPasteBar() {
-  var btnPaste = document.getElementById("btn-paste");
-  var btnCancel = document.getElementById("btn-cancel-copy");
-  if (copyBuffer && copyBuffer.length) {
-    if (btnPaste) { btnPaste.style.opacity = "1"; btnPaste.style.pointerEvents = "auto"; }
-    if (btnCancel) { btnCancel.style.opacity = "1"; btnCancel.style.pointerEvents = "auto"; }
-  } else {
-    if (btnPaste) { btnPaste.style.opacity = "0.35"; btnPaste.style.pointerEvents = "none"; }
-    if (btnCancel) { btnCancel.style.opacity = "0.35"; btnCancel.style.pointerEvents = "none"; }
-  }
+function copyBuffer_n() { return copyBuffer ? copyBuffer.length : 0; }
+
+function updateCopyPasteBar() { updateStickyBar(); }
+
+function reorderSelected() {
+  var sf = getCurSf(); if (!sf) return;
+  var sel = getSelected();
+  if (sel.length !== 1) { toast("Select a single day to reorder", "err"); return; }
+  openReorder(sf.id, sel[0]);
 }
 
 function pasteCopy() {
@@ -1013,8 +1060,8 @@ function pasteCopy() {
 
 function cancelCopy() {
   copyBuffer = null;
-  updateCopyPasteBar();
-  clearSelection();
+  updateStickyBar();
+  toast("Copy cleared", "ok");
 }
 
 function onRangeChange() {
@@ -1106,13 +1153,8 @@ function makeCalCell(sf, y, m, d) {
   });
   cell.appendChild(chipsDiv);
 
-  if (ags.length > 1) {
-    var reorder = ce("div", { class: "reorder-lnk", text: "reorder" });
-    reorder.onclick = (function(sfId, key) {
-      return function(e) { e.stopPropagation(); openReorder(sfId, key); };
-    })(sf.id, k);
-    cell.appendChild(reorder);
-  }
+  var rem = remarkOf(sf, k);
+  if (rem) cell.appendChild(ce("div", { class: "c-rem", title: rem, text: rem }));
 
   if (ir) {
     cell.onclick = (function(key) { return function() { toggleKey(key); }; })(k);
@@ -1861,8 +1903,61 @@ function makeAgentEl(sfId, date, name) {
   return d;
 }
 
+var DIALOGS = {
+  "ro-overlay": function() { closeReorder(); },
+  "rm-overlay": function() { closeRemark(); },
+  "ic-overlay": function() { icCancel(); },
+  "unavail-overlay": function() { closeUnavail(); },
+  "swap-overlay": function() { closeSwap(); }
+};
+
+function openDialog() {
+  var ids = Object.keys(DIALOGS);
+  for (var i = 0; i < ids.length; i++) {
+    var o = el(ids[i]);
+    if (o && o.style.display === "flex") return ids[i];
+  }
+  return null;
+}
+
+function wireDialogs() {
+Object.keys(DIALOGS).forEach(function(id) {
+  var o = el(id);
+  if (!o) return;
+  var downOnBackdrop = false;
+  o.addEventListener("mousedown", function(e) { downOnBackdrop = (e.target === o); });
+  o.addEventListener("touchstart", function(e) { downOnBackdrop = (e.target === o); }, { passive: true });
+  o.addEventListener("click", function(e) { if (e.target === o && downOnBackdrop) DIALOGS[id](); downOnBackdrop = false; });
+});
+}
+if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", wireDialogs); else wireDialogs();
+
 document.addEventListener("keydown", function(e) {
-  if (e.key === "Escape" && pick) clearPick();
+  var dlg = openDialog();
+  if (e.key === "Escape") {
+    if (dlg) { DIALOGS[dlg](); e.preventDefault(); return; }
+    if (pick) clearPick();
+    return;
+  }
+  if (dlg) {
+    if (e.key === "Enter" && dlg === "rm-overlay" && document.activeElement && document.activeElement.tagName === "INPUT") { saveRemark(false); e.preventDefault(); }
+    return;
+  }
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  var k = e.key.toLowerCase();
+  if (k !== "c" && k !== "v") return;
+  if (!el("tab-cal").classList.contains("active")) return;
+  var t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  var selTxt = window.getSelection ? String(window.getSelection()) : "";
+  if (selTxt) return;
+  if (k === "c") {
+    if (!getSelected().length) return;
+    e.preventDefault(); startCopy();
+  } else {
+    if (!copyBuffer || !copyBuffer.length) return;
+    e.preventDefault(); pasteCopy();
+  }
 });
 
 function renderSchedOut() {
@@ -1903,7 +1998,9 @@ function renderSchedOut() {
       var sr = smap[k];
       var dd = sf.dayData[k] || { agencies: [] };
       var ags = dd.agencies || [];
-      var ph = SG_PH[k];
+      var rem = remarkOf(sf, k);
+      var ph = rem || SG_PH[k];
+      var phTxt = rem ? rem : (SG_PH[k] ? SG_PH[k].split(" ").slice(0, 3).join(" ") : "");
       var dateLabel = DAYS[dayOfWeek(k)] + " " + d2 + " " + MONTHS_S[m];
       var cell;
       if (k < rng.from || k > rng.to) {
@@ -1917,7 +2014,7 @@ function renderSchedOut() {
         var sdEl = ce("div", { class: "sd", text: dateLabel });
         if (sr.locked) sdEl.appendChild(ce("span", { class: "lk no-print", text: "EDITED" }));
         cell.appendChild(sdEl);
-        if (ph) cell.appendChild(ce("div", { class: "s-ph", text: ph.split(" ").slice(0, 3).join(" ") }));
+        if (ph) cell.appendChild(ce("div", { class: "s-ph", text: phTxt }));
         var pillRow = ce("div", { class: "sa-pills" });
         ags.forEach(function(a) {
           pillRow.appendChild(ce("span", { class: "ach ach-" + a.replace(/ /g, ""), text: AG_SHORT[a] || a }));
@@ -1935,7 +2032,7 @@ function renderSchedOut() {
         var mainAg = ags[0];
         cell = ce("div", { class: "sc" + (ph ? " ph-s" : ""), style: { background: AG_BG[mainAg], borderColor: AG_BDR[mainAg], justifyContent: "center", alignItems: "center" } });
         cell.appendChild(ce("div", { class: "sd", style: { color: AG_TXT[mainAg] }, text: dateLabel }));
-        if (ph) cell.appendChild(ce("div", { class: "s-ph", text: ph.split(" ").slice(0, 3).join(" ") }));
+        if (ph) cell.appendChild(ce("div", { class: "s-ph", text: phTxt }));
         var agBadges = ce("div", { class: "sc-ag" });
         ags.forEach(function(a) {
           agBadges.appendChild(ce("span", { class: "sca sca-" + a.replace(/ /g, ""), text: AG_SHORT[a] || a }));
@@ -1944,7 +2041,7 @@ function renderSchedOut() {
       } else {
         cell = ce("div", { class: "sc no-d" + (ph ? " ph-s" : "") });
         cell.appendChild(ce("div", { class: "sd", text: dateLabel }));
-        if (ph) cell.appendChild(ce("div", { class: "s-ph", style: { background: "#F3E8FF", color: "#6B21A8" }, text: ph.split(" ").slice(0, 3).join(" ") }));
+        if (ph) cell.appendChild(ce("div", { class: "s-ph", style: { background: "#F3E8FF", color: "#6B21A8" }, text: phTxt }));
       }
       grid.appendChild(cell);
     }
@@ -2029,7 +2126,7 @@ function exportCSV() {
     var d = new Date(r.date + "T00:00:00");
     var dd = sf.dayData[r.date] || { agencies: [] };
     var orderedAgs = dd.agencies.slice();
-    var row = [r.date, DAYS[d.getDay()], MONTHS[d.getMonth()], r.we ? "Weekend/PH" : "Weekday", SG_PH[r.date] || ""];
+    var row = [r.date, DAYS[d.getDay()], MONTHS[d.getMonth()], r.we ? "Weekend/PH" : "Weekday", remarkOf(sf, r.date) || SG_PH[r.date] || ""];
     r.agents.forEach(function(a) { row.push(a); });
     for (var j = r.agents.length; j < mx; j++) row.push("");
     row.push(orderedAgs.join(" / "));
