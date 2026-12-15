@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SRI Showflat Duty Scheduler v12</title>
+<title>SRI Showflat Duty Scheduler v13</title>
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="-1">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -124,6 +124,7 @@ label.rd input{width:auto;padding:0;margin-top:2px}
 .pick-bar{background:#F5A800;color:#4B2183}
 .sp-note .dbl{background:#FDE2E0;color:#B71C1C;border-radius:3px;padding:1px 3px;margin:1px 0}
 .warn-bar{background:#FFF1CC;border:1px solid #F0D58A;color:#7A4B00;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;margin-bottom:14px}
+.add-ag{font-size:10px;color:var(--muted);cursor:pointer;margin-top:3px;padding:2px 0;opacity:.75}.add-ag:hover{color:var(--sp);opacity:1}
 .sp-note{font-size:10.5px;background:#FFF1CC;color:#7A4B00;border-radius:4px;padding:2px 6px;margin-top:5px;line-height:1.35;font-weight:600}
 @page{size:A4 landscape;margin:9mm}
 @media print{
@@ -278,13 +279,18 @@ label.rd input{width:auto;padding:0;margin-top:2px}
       <div><label>To</label><input type="date" id="sch-to" style="width:155px" onchange="onSchRangeChange()"></div>
       <button class="btn btn-sm" style="margin-bottom:2px" onclick="schShowAll()">Show whole roster</button>
     </div>
-    <div class="info no-print" style="font-size:12px;padding:8px 14px;margin-bottom:12px">To swap duties: tap one agent, then tap another agent on any date. On a computer you can also drag one agent onto another. Swapped days are marked EDITED and are kept when you regenerate. The PDF and CSV cover the dates shown.</div>
+    <div class="info no-print" style="font-size:12px;padding:8px 14px;margin-bottom:12px">To swap duties: tap one agent, then tap another agent on any date. To replace an agent (for example someone who left), tap them, then tap Replace with someone else. On a computer you can also drag one agent onto another. Swapped days are marked EDITED and are kept when you regenerate. The PDF and CSV cover the dates shown.</div>
     <div id="sched-out"></div>
   </div>
 
   <div id="tab-stats" class="sec">
     <div class="sh-hdr"><h2 class="sh-t">Duty Statistics</h2></div>
     <div class="sfs" id="stats-tabs"></div>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+      <div><label>From</label><input type="date" id="st-from" style="width:155px" onchange="onStatsRangeChange()"></div>
+      <div><label>To</label><input type="date" id="st-to" style="width:155px" onchange="onStatsRangeChange()"></div>
+      <button class="btn btn-sm" style="margin-bottom:2px" onclick="statsShowAll()">Whole roster</button>
+    </div>
     <div id="stats-out"></div>
   </div>
 
@@ -322,7 +328,7 @@ label.rd input{width:auto;padding:0;margin-top:2px}
 
 <datalist id="agent-dl"></datalist>
 <div class="toast" id="toast"></div>
-<div id="pick-bar" class="pick-bar no-print" style="display:none"><span id="pick-msg"></span><button class="btn btn-sm" onclick="clearPick()">Cancel</button></div>
+<div id="pick-bar" class="pick-bar no-print" style="display:none"><span id="pick-msg"></span><button class="btn btn-sm" onclick="openReplace()">Replace with someone else</button><button class="btn btn-sm" onclick="clearPick()">Cancel</button></div>
 <div id="undo-bar" class="undo-bar no-print" style="display:none"><span id="undo-msg"></span><button class="btn btn-sm" onclick="undoSwap()">Undo</button></div>
 
 <div class="overlay" id="ic-overlay" style="display:none">
@@ -344,6 +350,21 @@ label.rd input{width:auto;padding:0;margin-top:2px}
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="btn btn-sm" onclick="closePwd()">Cancel</button>
       <button class="btn btn-p btn-sm" onclick="checkPwd()">Enter</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="rp-overlay" style="display:none">
+  <div class="overlay-box" style="width:400px">
+    <h3 id="rp-title"></h3>
+    <p id="rp-sub" style="font-size:13px;color:#7A6D8A;margin-bottom:10px"></p>
+    <label>Agent</label>
+    <select id="rp-sel" style="width:100%;margin-bottom:8px" onchange="rpHint()"></select>
+    <div id="rp-hint" style="font-size:12px;min-height:34px;margin-bottom:12px;color:#7A4B00"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-sm btn-d" id="rp-remove" onclick="applyReplace(true)">Remove from this day</button>
+      <button class="btn btn-sm" onclick="closeReplace()">Cancel</button>
+      <button class="btn btn-p btn-sm" id="rp-apply" onclick="applyReplace(false)">Apply</button>
     </div>
   </div>
 </div>
@@ -1742,7 +1763,7 @@ function renderSched() {
 function showPickBar() {
   var b = el("pick-bar");
   if (!pick) { b.style.display = "none"; return; }
-  el("pick-msg").textContent = "Swap " + pick.name + " (" + shortDate(pick.date) + ") with... tap another agent on any date";
+  el("pick-msg").textContent = "Swap " + pick.name + " (" + shortDate(pick.date) + ") with... tap another agent, or replace";
   b.style.display = "flex";
 }
 
@@ -1793,9 +1814,118 @@ function swapAgents(a, b) {
   return true;
 }
 
+
+// -- REPLACE / ADD AGENT -------------------------------------------------------
+var rpCtx = null;
+
+function rpRow(ctx) { return (sched[ctx.sfId] || []).find(function(r) { return r.date === ctx.date; }); }
+
+function openReplace() {
+  if (!pick) return;
+  openAgentDialog({ sfId: pick.sfId, date: pick.date, name: pick.name });
+}
+
+function openAddAgent(sfId, date) { openAgentDialog({ sfId: sfId, date: date, name: null }); }
+
+function openAgentDialog(ctx) {
+  var sf = SFs.find(function(s) { return s.id === ctx.sfId; });
+  var row = rpRow(ctx);
+  if (!sf || !row) return;
+  rpCtx = ctx;
+  var dn = formatDate(ctx.date);
+  el("rp-title").textContent = ctx.name ? "Replace " + ctx.name : "Add an agent";
+  el("rp-sub").textContent = sf.name + ", " + dn;
+  el("rp-apply").textContent = ctx.name ? "Replace" : "Add";
+  el("rp-remove").style.display = ctx.name ? "" : "none";
+  var n = ctx.date ? dayNum(ctx.date) : 0;
+  var off = getUnavailSet(sf)[ctx.date] || [];
+  var elsewhere = {};
+  SFs.forEach(function(o) {
+    if (o.id === sf.id) return;
+    (sched[o.id] || []).forEach(function(r) { if (r.date === ctx.date) r.agents.forEach(function(a) { elsewhere[a] = o.name; }); });
+  });
+  var duties = {}, near = {};
+  (sched[sf.id] || []).forEach(function(r) {
+    r.agents.forEach(function(a) {
+      duties[a] = (duties[a] || 0) + 1;
+      if (r.date !== ctx.date && Math.abs(dayNum(r.date) - n) < MIN_GAP) near[a] = true;
+    });
+  });
+  var opts = [];
+  sf.agents.forEach(function(a) {
+    if (a === ctx.name || row.agents.indexOf(a) >= 0) return;
+    var flags = [];
+    if (off.indexOf(a) >= 0) flags.push("marked unavailable");
+    if (elsewhere[a]) flags.push("also on duty at " + elsewhere[a]);
+    if (near[a]) flags.push("duty within 7 days");
+    opts.push({ a: a, flags: flags, d: duties[a] || 0 });
+  });
+  opts.sort(function(x, y) { return (x.flags.length - y.flags.length) || (x.d - y.d) || x.a.localeCompare(y.a); });
+  var sel = el("rp-sel");
+  sel.innerHTML = "";
+  if (!opts.length) sel.appendChild(ce("option", { value: "", text: "No other agents in this showflat" }));
+  opts.forEach(function(o) {
+    var opt = ce("option", { value: o.a, text: o.a + " (" + o.d + " dut" + (o.d === 1 ? "y" : "ies") + ")" + (o.flags.length ? " - " + o.flags.join(", ") : "") });
+    opt.setAttribute("data-flags", o.flags.join("; "));
+    sel.appendChild(opt);
+  });
+  rpHint();
+  el("rp-overlay").style.display = "flex";
+}
+
+function rpHint() {
+  var sel = el("rp-sel");
+  var o = sel.options[sel.selectedIndex];
+  var f = o ? o.getAttribute("data-flags") : "";
+  el("rp-hint").textContent = f ? "Heads up: " + f + ". You can still apply it." : "Agents with the fewest duties and no clashes are listed first.";
+}
+
+function closeReplace() { el("rp-overlay").style.display = "none"; rpCtx = null; }
+
+function applyReplace(remove) {
+  var ctx = rpCtx; if (!ctx) return;
+  var row = rpRow(ctx); if (!row) { closeReplace(); return; }
+  var newName = remove ? null : el("rp-sel").value;
+  if (!remove && !newName) { toast("Choose an agent", "err"); return; }
+  var u = { kind: "replace", sfId: ctx.sfId, date: ctx.date, oldName: ctx.name, newName: newName,
+            wasLocked: !!row.locked, shortBefore: row.short || 0 };
+  var msg;
+  if (ctx.name) {
+    var i = row.agents.indexOf(ctx.name);
+    if (i < 0) { closeReplace(); return; }
+    if (remove) { row.agents.splice(i, 1); row.short = (row.short || 0) + 1; u.idx = i; msg = ctx.name + " removed from " + shortDate(ctx.date); }
+    else { row.agents[i] = newName; u.idx = i; msg = ctx.name + " replaced by " + newName + " on " + shortDate(ctx.date); }
+  } else {
+    row.agents.push(newName);
+    if (row.short) { row.short--; if (!row.short) delete row.short; }
+    u.idx = row.agents.length - 1;
+    msg = newName + " added on " + shortDate(ctx.date);
+  }
+  if (row.short === 0) delete row.short;
+  row.locked = true;
+  undoInfo = u;
+  pick = null; showPickBar();
+  closeReplace();
+  autoSave(); renderSchedOut();
+  showUndoBar(msg);
+}
+
+function undoReplace(u) {
+  var row = (sched[u.sfId] || []).find(function(r) { return r.date === u.date; });
+  if (!row) return;
+  if (u.oldName && u.newName) { var i = row.agents.indexOf(u.newName); if (i >= 0) row.agents[i] = u.oldName; }
+  else if (u.oldName && !u.newName) { row.agents.splice(Math.min(u.idx, row.agents.length), 0, u.oldName); }
+  else if (!u.oldName && u.newName) { var j = row.agents.indexOf(u.newName); if (j >= 0) row.agents.splice(j, 1); }
+  if (u.shortBefore) row.short = u.shortBefore; else delete row.short;
+  if (u.wasLocked) row.locked = true; else delete row.locked;
+  autoSave(); renderSchedOut();
+  toast("Change undone", "ok");
+}
+
 function undoSwap() {
   var u = undoInfo;
   if (!u) return;
+  if (u.kind === "replace") { undoReplace(u); clearTimeout(undoTimer); hideUndoBar(); return; }
   var rows = sched[u.sfId] || [];
   var rowA = rows.find(function(r) { return r.date === u.dateA; });
   var rowB = rows.find(function(r) { return r.date === u.dateB; });
@@ -1906,6 +2036,7 @@ function makeAgentEl(sfId, date, name) {
 var DIALOGS = {
   "ro-overlay": function() { closeReorder(); },
   "rm-overlay": function() { closeRemark(); },
+  "rp-overlay": function() { closeReplace(); },
   "ic-overlay": function() { icCancel(); },
   "unavail-overlay": function() { closeUnavail(); },
   "swap-overlay": function() { closeSwap(); }
@@ -2023,6 +2154,9 @@ function renderSchedOut() {
         var agentsDiv = ce("div", { class: "sagents" });
         sr.agents.forEach(function(a) { agentsDiv.appendChild(makeAgentEl(sf.id, k, a)); });
         cell.appendChild(agentsDiv);
+        var addLnk = ce("div", { class: "add-ag no-print", text: "+ add agent" });
+        addLnk.onclick = (function(sid, dk) { return function(e) { e.stopPropagation(); openAddAgent(sid, dk); }; })(sf.id, k);
+        cell.appendChild(addLnk);
         if (spNotes[k]) {
           var noteBox = ce("div", { class: "sp-note no-print" });
           spNotes[k].forEach(function(t) { noteBox.appendChild(ce("div", { class: t.indexOf("DOUBLE-BOOKED") === 0 ? "dbl" : "", text: t })); });
@@ -2053,6 +2187,19 @@ function renderSchedOut() {
 }
 
 // -- STATS ---------------------------------------------------------------------
+var statsAuto = true;
+function getStatsRange(sf) {
+  var f = el("st-from"), t = el("st-to");
+  if (statsAuto || !f.value || !t.value) {
+    var ext = schExtent(sf);
+    f.value = ext ? ext.from : "";
+    t.value = ext ? ext.to : "";
+  }
+  return { from: f.value, to: t.value };
+}
+function onStatsRangeChange() { statsAuto = false; renderStatsOut(); }
+function statsShowAll() { statsAuto = true; renderStatsOut(); }
+
 function renderStats() {
   if (!SFs.length) { empty("stats-tabs"); empty("stats-out"); return; }
   if (!activeStatsSf || !SFs.find(function(s) { return s.id === activeStatsSf; })) activeStatsSf = SFs[0].id;
@@ -2069,11 +2216,21 @@ function renderStatsOut() {
     container.appendChild(ce("div", { style: { textAlign: "center", padding: "30px", color: "#7A6D8A" }, text: "Generate schedule first." }));
     return;
   }
-  var rows = sched[sf.id];
+  var srng = getStatsRange(sf);
+  if (srng.from && srng.to && srng.from > srng.to) {
+    container.appendChild(ce("div", { class: "info", text: "The From date must be on or before the To date." }));
+    return;
+  }
+  var rows = sched[sf.id].filter(function(r) { return (!srng.from || r.date >= srng.from) && (!srng.to || r.date <= srng.to); });
+  container.appendChild(ce("div", { style: { fontSize: "13px", color: "#7A6D8A", marginBottom: "10px" },
+    text: "Showing " + (srng.from ? formatDate(srng.from) : "start") + " to " + (srng.to ? formatDate(srng.to) : "end") + " (" + rows.length + " duty days)" }));
   var stats = {};
   sf.agents.forEach(function(a) { stats[a] = { wd: 0, we: 0 }; });
   rows.forEach(function(r) {
-    r.agents.forEach(function(a) { if (stats[a]) { if (r.we) stats[a].we++; else stats[a].wd++; } });
+    r.agents.forEach(function(a) {
+      if (!stats[a]) stats[a] = { wd: 0, we: 0 };
+      if (r.we) stats[a].we++; else stats[a].wd++;
+    });
   });
   var twd = rows.filter(function(r) { return !r.we; }).reduce(function(s, r) { return s + r.agents.length; }, 0);
   var twe = rows.filter(function(r) { return r.we; }).reduce(function(s, r) { return s + r.agents.length; }, 0);
